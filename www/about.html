@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>About · Larp Net</title>
+  <meta name="theme-color" content="#2a1470">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar"><a class="logo" href="index.html">LARP<span>NET</span></a><div class="title">About</div><div class="iconbtns"><a class="iconbtn" href="index.html" aria-label="Home">🏠</a></div></header>
+  <main class="game">
+    <div class="panel">
+      <h2 style="font-family:var(--display);margin-top:0">What is Larp Net?</h2>
+      <p>Larp Net is a free arcade of daily word games and brain teasers. Every game has one daily puzzle that's the same for everyone, plus a practice mode you can play as much as you like.</p>
+      <h3>No accounts</h3>
+      <p>There's nothing to sign up for. Your streaks and stats are saved in this browser on this device. Clearing your browser data resets them.</p>
+      <h3>Play offline</h3>
+      <p>After your first visit, Larp Net works without internet. On your phone, use <b>Add to Home Screen</b> to install it like an app.</p>
+      <div class="btnrow"><button class="bigbtn alt" id="reset">Reset my stats</button></div>
+      <p style="font-size:13px;color:#6d6790">Word lists use open data; see CREDITS in the project for sources and licenses.</p>
+    </div>
+  </main>
+  <script type="module">
+    import { toast, registerSW } from './js/core.js';
+    document.getElementById('reset').onclick = () => {
+      if (!confirm('Erase all Larp Net streaks and stats on this device?')) return;
+      Object.keys(localStorage).filter(k => k.startsWith('larpnet:')).forEach(k => localStorage.removeItem(k));
+      toast('Stats reset');
+    };
+    registerSW('');
+  </script>
+</body>
+</html>
