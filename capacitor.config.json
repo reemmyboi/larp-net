@@ -1,0 +1,8 @@
+{
+  "appId": "net.larpnet.app",
+  "appName": "Larp Net",
+  "webDir": "www",
+  "backgroundColor": "#3b1d8f",
+  "android": { "backgroundColor": "#3b1d8f" },
+  "ios": { "backgroundColor": "#3b1d8f", "contentInset": "never" }
+}
