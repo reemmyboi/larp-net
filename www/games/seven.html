@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lucky Seven · Larp Net</title>
+  <meta name="theme-color" content="#2a1470">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../img/icon-192.png">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <main class="game" id="game"></main>
+  <script type="module">
+    import { startWordGame } from '../js/wordgame.js';
+    import { ANSWERS, VALID } from '../js/data/en7.js';
+    startWordGame({ id: 'seven', name: 'Lucky Seven', len: 7, tries: 7, lang: 'en', answers: ANSWERS, valid: VALID, example: ['planets','rainbow','holiday'] });
+  </script>
+</body>
+</html>
