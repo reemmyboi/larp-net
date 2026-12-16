@@ -170,7 +170,7 @@ export function statsView(gameId, { buckets = [], current = null, label = 'Guess
     for (const b of buckets) {
       const n = s.dist[b] || 0;
       const bar = el('i', { class: String(b) === String(current) ? 'cur' : '', style: `width:${Math.max(8, (n / max) * 100)}%` }, String(n));
-      dist.append(el('div', {}, el('span', { style: 'width:18px' }, String(b)), bar));
+      dist.append(el('div', {}, el('span', { class: 'b' }, String(b)), bar));
     }
     wrap.append(dist);
   }
@@ -202,4 +202,11 @@ export function registerSW(prefix = '') {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register(prefix + 'sw.js').catch(() => {});
   }
+}
+
+/** Fisher–Yates shuffle with a given random function (same result on every browser). */
+export function shuffle(arr, r = Math.random) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }

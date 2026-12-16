@@ -4,6 +4,7 @@ const CACHE = 'larpnet-v1';
 const CORE = [
   './', './index.html', './about.html', './manifest.webmanifest',
   './css/style.css', './js/core.js', './js/home.js', './js/games.js', './js/wordgame.js',
+  './js/target.js', './js/groups.js', './js/sudoku.js', './js/chess.js',
   './fonts/lilita-one.woff2', './fonts/nunito-latin-700-normal.woff2', './fonts/nunito-latin-900-normal.woff2',
   './img/icon.svg', './img/icon-192.png',
 ];
