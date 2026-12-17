@@ -13,7 +13,7 @@ It's a plain static website (no server, no build step) that also ships as an iPh
 | **Quad Squad** | Sort 16 words into 4 secret groups |
 | **Sudo-Six** | A quick 6×6 sudoku against the clock |
 
-Every game has a **daily** puzzle (the same for everyone on a given date) and a **practice** mode.
+Every game has a **daily** puzzle (the same for everyone on a given date) and an **Infinite** mode for endless play.
 
 ## Run it on your computer
 

@@ -1,5 +1,5 @@
 // Quad Squad: sort 16 words into 4 secret groups of 4.
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, dailySeed, rng, shuffle, dailyState, saveDailyState, recordDaily, store, registerSW } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailySeed, rng, shuffle, dailyState, saveDailyState, recordDaily, store, registerSW } from './core.js';
 import { PUZZLES } from './data/groups.js';
 
 const ID = 'groups';
@@ -42,7 +42,7 @@ export function start() {
   function setMode(m) {
     mode = m;
     modeWrap.replaceChildren(modeBar(mode, setMode));
-    const raw = mode === 'daily' ? dailyPick(PUZZLES, ID) : PUZZLES[Math.floor(Math.random() * PUZZLES.length)];
+    const raw = mode === 'daily' ? dailyPick(PUZZLES, ID) : infinitePick(ID, PUZZLES, dailyPick(PUZZLES, ID));
     groups = parse(raw);
     const r = rng(mode === 'daily' ? dailySeed(ID) : Math.random() * 2 ** 31);
     order = shuffle(groups.flatMap(g => g.words), r);
@@ -120,7 +120,7 @@ export function start() {
     const top = el('div', { class: 'answer', html: win ? `🎉 Solved with <b>${mistakes}</b> mistake${mistakes === 1 ? '' : 's'}` : 'Out of mistakes. Better luck tomorrow!' });
     const btns = el('div', { class: 'btnrow' });
     if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(shareText()) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '🎯 Another'));
+    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ Another'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal(win ? 'Squad complete!' : 'Game over', top);
   }

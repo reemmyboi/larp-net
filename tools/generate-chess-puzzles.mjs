@@ -1,4 +1,5 @@
-// Generates mate-in-1 and mate-in-2 positions for Checkmate Daily. Run: node tools/generate-chess-puzzles.mjs
+// Generates mate-in-1 and mate-in-2 positions for Checkmate Daily (at most one per simulated game,
+// so puzzles are not near-copies of each other). Run: node tools/generate-chess-puzzles.mjs
 import { Chess } from '../www/js/vendor/chess.js';
 import fs from 'fs';
 let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -12,9 +13,9 @@ function forcedMate2(c, m) {
 }
 function material(c, color) { let s = 0; for (const row of c.board()) for (const p of row) if (p && p.color === color) s += V[p.type]; return s; }
 const m1 = [], m2 = [], seen = new Set();
-const T1 = 300, T2 = 300;
+const T1 = 110, T2 = 110;
 let games = 0;
-while ((m1.length < T1 || m2.length < T2) && games < 40000) {
+while ((m1.length < T1 || m2.length < T2) && games < 5000) {
   games++; const c = new Chess();
   for (let ply = 0; ply < 140 && !c.isGameOver(); ply++) {
     const moves = c.moves();
@@ -40,10 +41,10 @@ while ((m1.length < T1 || m2.length < T2) && games < 40000) {
     if (mt < 8 || mm - mt > 6 || mt - mm > 10) continue;
     const all = c.moves();
     const ms = all.filter(s => s.endsWith('#'));
-    if (ms.length === 1 && m1.length < T1) { seen.add(key); m1.push({ fen, n: 1, sol: ms[0] }); continue; }
+    if (ms.length === 1 && m1.length < T1) { seen.add(key); m1.push({ fen, n: 1, sol: ms[0] }); break; }
     if (ms.length === 0 && m2.length < T2) {
       const winners = all.filter(m => forcedMate2(c, m));
-      if (winners.length === 1 && !winners[0].includes('=')) { seen.add(key); m2.push({ fen, n: 2, sol: winners[0] }); }
+      if (winners.length === 1 && !winners[0].includes('=')) { seen.add(key); m2.push({ fen, n: 2, sol: winners[0] }); break; }
     }
   }
   if (games % 100 === 0) { console.error(games, m1.length, m2.length); fs.writeFileSync('chess-puzzles.json', JSON.stringify({ m1, m2 })); }

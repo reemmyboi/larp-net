@@ -127,7 +127,7 @@ export function start() {
       : `One way to make <b>${puz.target}</b>:<div class="steps">${puz.solution.map(s => `<div>${s}</div>`).join('')}</div>`;
     const btns = el('div', { class: 'btnrow' });
     if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(`Target Smash #${dayNumber()} 🎯 ${won ? `${puz.target} in ${history.length} steps` : '❌'}`) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '🎯 New puzzle'));
+    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ New puzzle'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal(won ? 'Bullseye!' : 'Nice try!', top);
   }

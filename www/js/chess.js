@@ -1,5 +1,5 @@
 // Checkmate Daily: find the mating move (mate in 1 or mate in 2).
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, dailyState, saveDailyState, recordDaily, store, registerSW } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW } from './core.js';
 import { Chess } from './vendor/chess.js';
 import { PUZZLES } from './data/chess-puzzles.js';
 
@@ -37,6 +37,8 @@ function bestDefence(game) {
 
 export function start() {
   let mode = 'daily', puzzle, game, from = null, misses, stage, over, won, lastMove = null;
+  let busy = false, gen = 0; // busy: an animation or the computer's reply is in progress
+  let drag = null;           // { sq, x, y, moved } while a finger/mouse is down on a piece
 
   const showHelp = () => openModal('How to play', `<div class="howto">
     <p>Find the <b>checkmate</b>! Each puzzle says whose turn it is and whether it's a <b>mate in 1</b> or <b>mate in 2</b>.</p>
@@ -62,8 +64,9 @@ export function start() {
   function setMode(m) {
     mode = m;
     modeWrap.replaceChildren(modeBar(mode, setMode));
-    puzzle = mode === 'daily' ? dailyPick(PUZZLES, ID) : PUZZLES[Math.floor(Math.random() * PUZZLES.length)];
+    puzzle = mode === 'daily' ? dailyPick(PUZZLES, ID) : infinitePick(ID, PUZZLES, dailyPick(PUZZLES, ID));
     game = new Chess(puzzle.fen);
+    gen++; busy = false; drag = null;
     from = null; misses = 0; stage = 0; over = false; won = false; lastMove = null;
     if (mode === 'daily') {
       const s = dailyState(ID);
@@ -71,8 +74,16 @@ export function start() {
     }
     render();
     if (over && mode === 'daily') setTimeout(() => end(false), 300);
+    // Page was closed while the computer was about to reply: reply now.
+    else if (!over && game.turn() !== mySide()) computerReply(0);
   }
-  function persist() { if (mode === 'daily') saveDailyState(ID, { misses, over, won, stage, fen: game.fen(), lastMove }); }
+  function persist() {
+    const lm = lastMove && { from: lastMove.from, to: lastMove.to };
+    if (mode === 'daily') saveDailyState(ID, { misses, over, won, stage, fen: game.fen(), lastMove: lm });
+  }
+  const mySide = () => puzzle.fen.split(' ')[1];
+  /** Run `fn` later, unless the player has switched puzzles in the meantime. */
+  const later = (fn, ms) => { const g = gen; setTimeout(() => { if (g === gen) fn(); }, ms); };
 
   const flipped = () => puzzle.fen.split(' ')[1] === 'b';
 
@@ -91,7 +102,7 @@ export function start() {
           class: 'sq ' + ((r + c) % 2 ? 'dark' : 'light') + (sq === from ? ' from' : '') + (targets.includes(sq) ? (p ? ' cap' : ' dot') : '')
             + (lastMove && (lastMove.from === sq || lastMove.to === sq) ? ' last' : ''),
           'aria-label': sq + (p ? ` ${p.color === 'w' ? 'white' : 'black'} ${p.type}` : ''),
-          onclick: () => tap(sq),
+          'data-sq': sq,
         });
         if (p) cell.append(el('img', { src: `../img/pieces/${p.color}${p.type.toUpperCase()}.svg`, alt: '', draggable: 'false' }));
         if (cc === 0) cell.append(el('span', { class: 'rank' }, String(8 - r)));
@@ -103,15 +114,59 @@ export function start() {
   }
 
   function tap(sq) {
-    if (over) return;
+    if (over || busy || game.turn() !== mySide()) return;
     const p = game.get(sq);
     if (from && from !== sq) {
       const options = game.moves({ square: from, verbose: true }).filter(m => m.to === sq);
       if (options.length) return tryMove(options);
     }
-    from = p && p.color === game.turn() && from !== sq ? sq : null;
+    from = p && p.color === mySide() && from !== sq ? sq : null;
     render();
   }
+
+  // Tap-tap or drag-and-drop, with one set of pointer events (works for touch and mouse).
+  const squareAt = (x, y) => document.elementFromPoint(x, y)?.closest('.sq')?.dataset.sq;
+  boardEl.addEventListener('pointerdown', e => {
+    const sq = e.target.closest('.sq')?.dataset.sq;
+    if (!sq || e.button > 0) return;
+    e.preventDefault();
+    const p = game.get(sq);
+    const isMine = p && p.color === mySide() && !busy && !over;
+    if (!isMine) { tap(sq); return; }
+    const wasSelected = from === sq;
+    if (!wasSelected) { from = null; tap(sq); }
+    drag = { sq, x: e.clientX, y: e.clientY, moved: false, ghost: null, wasSelected };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      const img = boardEl.querySelector(`[data-sq="${drag.sq}"] img`);
+      if (img) {
+        const size = img.getBoundingClientRect().width;
+        drag.ghost = el('img', { src: img.src, class: 'drag-ghost', style: `width:${size}px;height:${size}px` });
+        document.body.append(drag.ghost);
+        img.style.opacity = '.3';
+      }
+    }
+    if (drag.ghost) drag.ghost.style.transform = `translate(${e.clientX - drag.ghost.width / 2}px, ${e.clientY - drag.ghost.height / 2}px)`;
+  });
+  const endDrag = e => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    d.ghost?.remove();
+    if (!d.moved) { if (d.wasSelected) { from = null; render(); } return; } // tapping a selected piece again unselects it
+    const to = e.type === 'pointerup' ? squareAt(e.clientX, e.clientY) : null;
+    if (to && to !== d.sq) tap(to); else render();
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  // Keyboard users: Enter/Space on a square.
+  boardEl.addEventListener('keydown', e => {
+    const sq = e.target.closest('.sq')?.dataset.sq;
+    if (sq && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(sq); }
+  });
 
   function tryMove(options) {
     // For promotions, use whichever piece works (queen first).
@@ -124,11 +179,14 @@ export function start() {
     if (!good) {
       misses++;
       const shown = options[0];
+      busy = true;
+      const before = lastMove;
       game.move(shown.san); lastMove = shown; render();
       boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
       toast(misses >= MAX_MISSES ? 'Out of tries!' : 'Not the winner. Try again!');
-      setTimeout(() => {
-        game.undo(); lastMove = null;
+      later(() => {
+        busy = false;
+        game.undo(); lastMove = before;
         if (misses >= MAX_MISSES) { over = true; won = false; persist(); if (mode === 'daily') recordDaily(ID, false); end(true); }
         persist(); render();
       }, 700);
@@ -138,22 +196,27 @@ export function start() {
     if (game.isCheckmate()) {
       over = true; won = true; persist(); render();
       if (mode === 'daily') recordDaily(ID, true, misses);
-      setTimeout(() => end(true), 600);
+      later(() => end(true), 600);
       return;
     }
     // Mate in 2: computer defends.
     stage = 1; persist(); render();
-    setTimeout(() => {
-      const reply = bestDefence(game);
-      const mv = game.move(reply); lastMove = mv;
+    computerReply(600);
+  }
+
+  function computerReply(ms) {
+    busy = true;
+    later(() => {
+      const mv = game.move(bestDefence(game)); lastMove = mv;
+      busy = false;
       toast('Good move! Now mate in 1.');
       persist(); render();
-    }, 600);
+    }, ms);
   }
 
   function giveUp() {
     if (over) return;
-    if (!confirm('Show the answer? This counts as a loss for today.')) return;
+    if (busy || !confirm(mode === 'daily' ? 'Show the answer? This counts as a loss for today.' : 'Show the answer?')) return;
     over = true; won = false; persist();
     if (mode === 'daily') recordDaily(ID, false);
     end(true);
@@ -164,7 +227,7 @@ export function start() {
     const top = el('div', { class: 'answer', html: won ? `🎉 Checkmate${misses ? ` after ${misses} wrong tr${misses === 1 ? 'y' : 'ies'}` : ' first try!'}` : `The winning move: <b>${puzzle.sol}</b>` });
     const btns = el('div', { class: 'btnrow' });
     if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(`Checkmate Daily #${dayNumber()} ♞ ${won ? '❌'.repeat(misses) + '✅' : '❌❌❌'}`) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '🎯 Another'));
+    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ Another'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal(won ? 'Checkmate!' : 'Nice try!', top);
   }
