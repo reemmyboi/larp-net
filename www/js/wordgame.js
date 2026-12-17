@@ -1,7 +1,7 @@
 // Shared engine for the Larp Net letter-guessing games (Five Alive, Lucky Seven, Cinco Loco).
 import {
   $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar,
-  dayNumber, dailyPick, dailyState, saveDailyState, recordDaily, store, registerSW,
+  dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW,
 } from './core.js';
 
 const KEYS_EN = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
@@ -32,11 +32,11 @@ export function startWordGame(cfg) {
   const t = lang === 'es' ? {
     notWord: 'No está en la lista', short: 'Faltan letras', win: ['¡Genio!', '¡Increíble!', '¡Excelente!', '¡Muy bien!', '¡Bien!', '¡Uf, justo!', '¡Por poco!'],
     lose: 'La palabra era', enter: 'ENVIAR', next: 'Otra palabra', stats: 'Estadísticas', dist: 'Intentos', share: 'Compartir',
-    help: 'Cómo jugar', practice: 'Práctica: palabras ilimitadas, no cuenta para tu racha.',
+    help: 'Cómo jugar', practice: 'Infinito: palabras sin fin, no cuenta para tu racha.',
   } : {
     notWord: 'Not in word list', short: 'Not enough letters', win: ['Genius!', 'Amazing!', 'Awesome!', 'Great!', 'Nice!', 'Phew!', 'Clutch!'],
     lose: 'The word was', enter: 'ENTER', next: 'New word', stats: 'Statistics', dist: 'Guess distribution', share: 'Share',
-    help: 'How to play', practice: 'Practice: unlimited words, doesn’t affect your streak.',
+    help: 'How to play', practice: 'Infinite: endless words, doesn’t affect your streak.',
   };
   const validSet = new Set(valid);
   for (const a of answers) validSet.add(a);
@@ -92,7 +92,7 @@ export function startWordGame(cfg) {
     } else {
       const saved = store.get('practice:' + id);
       if (saved && !saved.over) { answer = saved.answer; guesses = saved.guesses; }
-      else { answer = answers[Math.floor(Math.random() * answers.length)]; guesses = []; }
+      else { answer = infinitePick(id, answers, dailyPick(answers, id)); guesses = []; }
       over = false;
     }
     current = '';
@@ -173,7 +173,7 @@ export function startWordGame(cfg) {
     top.append(el('div', { class: 'answer', html: `${win ? '🎉' : t.lose} <b>${answer}</b>` }));
     const btns = el('div', { class: 'btnrow' });
     if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(shareText()) }, '📤 ' + t.share));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); store.remove('practice:' + id); setMode('practice'); } }, '🎯 ' + t.next));
+    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); store.remove('practice:' + id); setMode('practice'); } }, '♾️ ' + t.next));
     top.append(btns);
     if (mode === 'daily') showStats({ node: top, current: win ? guesses.length : null });
     else openModal(win ? t.win[Math.min(guesses.length - 1, 6)] : '😵', top);
@@ -194,12 +194,12 @@ function helpHTML({ len, tries, lang, example }) {
     ${ex(a, 0, 'hit')}<p><b style="color:var(--hit)">Naranja</b>: la letra está en el lugar correcto.</p>
     ${ex(b, 2, 'near')}<p><b style="color:var(--near)">Azul</b>: la letra está en la palabra, pero en otro lugar.</p>
     ${ex(c, 3, 'miss')}<p><b>Gris</b>: la letra no está en la palabra.</p>
-    <p>¡Hay una palabra diaria nueva cada día, y práctica ilimitada!</p></div>`;
+    <p>¡Hay una palabra diaria nueva cada día, y palabras sin fin en modo Infinito!</p></div>`;
   return `<div class="howto">
     <p>Guess the hidden <b>${len}-letter word</b> in <b>${tries} tries</b>.</p>
     <p>After each guess, the tiles change colour:</p>
     ${ex(a, 0, 'hit')}<p><b style="color:var(--hit)">Orange</b>: right letter, right spot.</p>
     ${ex(b, 2, 'near')}<p><b style="color:var(--near)">Blue</b>: in the word, wrong spot.</p>
     ${ex(c, 3, 'miss')}<p><b>Grey</b>: not in the word.</p>
-    <p>A new daily word drops every day at midnight, plus unlimited practice!</p></div>`;
+    <p>A new daily word drops every day at midnight, plus endless words in Infinite mode!</p></div>`;
 }

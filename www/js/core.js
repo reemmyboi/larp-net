@@ -189,10 +189,10 @@ export function topbar({ title, onHelp, onStats }) {
   return bar;
 }
 
-/** Daily / Practice switch. */
+/** Daily / Infinite switch. (Internally the endless mode is still called 'practice'.) */
 export function modeBar(mode, onChange) {
   const bar = el('div', { class: 'modebar', role: 'tablist' });
-  for (const [m, label] of [['daily', '📅 Daily'], ['practice', '🎯 Practice']]) {
+  for (const [m, label] of [['daily', '📅 Daily'], ['practice', '♾️ Infinite']]) {
     bar.append(el('button', { class: m === mode ? 'on' : '', role: 'tab', 'aria-selected': String(m === mode), onclick: () => onChange(m) }, label));
   }
   return bar;
@@ -209,4 +209,21 @@ export function shuffle(arr, r = Math.random) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
+}
+
+/**
+ * Infinite mode: next item from `list` with no repeats until every item has been seen.
+ * Remembers a shuffled order on this device and reshuffles when it runs out.
+ * `avoid` (optional) is skipped if possible, e.g. today's daily puzzle.
+ */
+export function infinitePick(gameId, list, avoid = null) {
+  const key = 'pool:' + gameId;
+  let pool = store.get(key);
+  if (!pool || pool.n !== list.length || pool.i >= pool.order.length) {
+    pool = { n: list.length, i: 0, order: shuffle([...list.keys()]) };
+  }
+  let idx = pool.order[pool.i++];
+  if (list[idx] === avoid && pool.i < pool.order.length) idx = pool.order[pool.i++];
+  store.set(key, pool);
+  return list[idx];
 }

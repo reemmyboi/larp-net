@@ -124,7 +124,7 @@ export function start() {
     const top = el('div', { class: 'answer', html: `Solved in <b>${fmt(secs)}</b>` });
     const btns = el('div', { class: 'btnrow' });
     if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(`Sudo-Six #${dayNumber()} 🔢 solved in ${fmt(secs)}`) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '🎯 New grid'));
+    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ New grid'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal('Solved!', top);
   }

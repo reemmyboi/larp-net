@@ -308,3 +308,8 @@ button { font-family: inherit; }
 .sq .rank, .sq .file { position: absolute; font-size: 10px; font-weight: 900; color: rgba(0,0,0,.45); }
 .sq .rank { top: 2px; left: 3px; } .sq .file { bottom: 1px; right: 3px; }
 .dist div span.b { min-width: 22px; font-size: 13px; }
+/* Chess on touch screens: no double-tap zoom, no long-press menus, no text selection while dragging. */
+.chessboard { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sq img { -webkit-user-drag: none; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+button, .key, .word, .cell, .numtile, .opbtn { touch-action: manipulation; }
