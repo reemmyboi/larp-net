@@ -1,5 +1,5 @@
 // Checkmate Daily: find the mating move (mate in 1 or mate in 2).
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW, fastTaps } from './core.js';
 import { Chess } from './vendor/chess.js';
 import { PUZZLES } from './data/chess-puzzles.js';
 
@@ -60,6 +60,7 @@ export function start() {
   const status = el('div', { class: 'lives' });
   const ctrl = el('div', { class: 'btnrow' }, el('button', { class: 'bigbtn', onclick: giveUp }, '🏳 Show answer'));
   main.append(modeWrap, info, boardEl, status, ctrl);
+  fastTaps(modeWrap); fastTaps(ctrl);
 
   function setMode(m) {
     mode = m;
