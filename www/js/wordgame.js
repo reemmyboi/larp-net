@@ -25,7 +25,7 @@ export function score(guess, answer) {
 }
 
 const CLS = ['miss', 'near', 'hit'];
-const EMOJI = ['⬛', '🟦', '🟧'];
+const EMOJI = ['⬛', '🟧', '🟦']; // miss, near (orange), hit (blue)
 
 export function startWordGame(cfg) {
   const { id, name, len, tries, answers, valid, lang = 'en' } = cfg;
@@ -193,15 +193,15 @@ function helpHTML({ len, tries, lang, example }) {
   if (lang === 'es') return `<div class="howto">
     <p>Adivina la palabra de <b>${len} letras</b> en <b>${tries} intentos</b>. Los acentos no importan.</p>
     <p>Después de cada intento, las fichas cambian de color:</p>
-    ${ex(a, 0, 'hit')}<p><b style="color:var(--hit)">Naranja</b>: la letra está en el lugar correcto.</p>
-    ${ex(b, 2, 'near')}<p><b style="color:var(--near)">Azul</b>: la letra está en la palabra, pero en otro lugar.</p>
+    ${ex(a, 0, 'hit')}<p><b style="color:var(--hit)">Azul</b>: ¡correcta! La letra está en el lugar correcto.</p>
+    ${ex(b, 2, 'near')}<p><b style="color:var(--near)">Naranja</b>: casi. La letra está en la palabra, pero en otro lugar.</p>
     ${ex(c, 3, 'miss')}<p><b>Gris</b>: la letra no está en la palabra.</p>
     <p>¡Hay una palabra diaria nueva cada día, y palabras sin fin en modo Infinito!</p></div>`;
   return `<div class="howto">
     <p>Guess the hidden <b>${len}-letter word</b> in <b>${tries} tries</b>.</p>
     <p>After each guess, the tiles change colour:</p>
-    ${ex(a, 0, 'hit')}<p><b style="color:var(--hit)">Orange</b>: right letter, right spot.</p>
-    ${ex(b, 2, 'near')}<p><b style="color:var(--near)">Blue</b>: in the word, wrong spot.</p>
+    ${ex(a, 0, 'hit')}<p><b style="color:var(--hit)">Blue</b>: right letter, right spot!</p>
+    ${ex(b, 2, 'near')}<p><b style="color:var(--near)">Orange</b>: almost! In the word, but in the wrong spot.</p>
     ${ex(c, 3, 'miss')}<p><b>Grey</b>: not in the word.</p>
     <p>A new daily word drops every day at midnight, plus endless words in Infinite mode!</p></div>`;
 }

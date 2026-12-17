@@ -17,8 +17,10 @@
   --red: #ff4d4d;
   --tile-empty: #ffffff;
   --tile-border: #c9c2ec;
-  --hit: #ff8a00;      /* right letter, right spot */
-  --near: #16a9e8;     /* right letter, wrong spot */
+  --hit: #16a9e8;      /* word games: right letter, right spot (blue) */
+  --near: #ff8a00;     /* word games: right letter, wrong spot (orange) */
+  --hit-shadow: #0a6f9c;
+  --near-shadow: #b35f00;
   --miss: #5b5675;     /* not in the word */
   --display: "Lilita One", "Arial Black", Impact, sans-serif;
   --body: "Nunito", "Trebuchet MS", Verdana, sans-serif;
@@ -161,8 +163,8 @@ button { font-family: inherit; }
 .tile.filled { border-color: #8a7fc9; animation: pop .1s; }
 @keyframes pop { 50% { transform: scale(1.1); } }
 .tile.hit, .tile.near, .tile.miss { color: #fff; border-color: transparent; }
-.tile.hit { background: var(--hit); box-shadow: 0 4px 0 #b35f00; }
-.tile.near { background: var(--near); box-shadow: 0 4px 0 #0a6f9c; }
+.tile.hit { background: var(--hit); box-shadow: 0 4px 0 var(--hit-shadow); }
+.tile.near { background: var(--near); box-shadow: 0 4px 0 var(--near-shadow); }
 .tile.miss { background: var(--miss); box-shadow: 0 4px 0 #36324a; }
 .tile.flip { animation: flip .5s ease both; }
 @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
@@ -178,8 +180,8 @@ button { font-family: inherit; }
 }
 .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #a99ee0; }
 .key.wide { flex: 1.6; font-size: 13px; }
-.key.hit { background: var(--hit); color: #fff; box-shadow: 0 4px 0 #b35f00; }
-.key.near { background: var(--near); color: #fff; box-shadow: 0 4px 0 #0a6f9c; }
+.key.hit { background: var(--hit); color: #fff; box-shadow: 0 4px 0 var(--hit-shadow); }
+.key.near { background: var(--near); color: #fff; box-shadow: 0 4px 0 var(--near-shadow); }
 .key.miss { background: var(--miss); color: #fff; box-shadow: 0 4px 0 #36324a; }
 
 /* ---------- Toast & modal ---------- */
@@ -220,7 +222,7 @@ button { font-family: inherit; }
 .countdown { text-align: center; color: #6d6790; font-size: 14px; margin-top: 8px; }
 .countdown b { font-family: var(--display); font-size: 22px; color: var(--ink); display: block; }
 .answer { text-align: center; font-size: 16px; }
-.answer b { font-family: var(--display); font-size: 26px; letter-spacing: 3px; text-transform: uppercase; color: var(--hit); }
+.answer b { font-family: var(--display); font-size: 26px; letter-spacing: 3px; text-transform: uppercase; color: var(--orange); }
 .howto .ex { display: flex; gap: 4px; margin: 6px 0; --ts: 38px; }
 .howto p { margin: 6px 0; font-size: 15px; }
 
@@ -245,7 +247,7 @@ button { font-family: inherit; }
 .num-tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; }
 .numtile {
   width: 72px; height: 64px; border: 0; border-radius: 14px; cursor: pointer;
-  font-family: var(--display); font-size: 28px; color: #fff; background: var(--near); box-shadow: 0 5px 0 #0a6f9c;
+  font-family: var(--display); font-size: 28px; color: #fff; background: #16a9e8; box-shadow: 0 5px 0 #0a6f9c;
 }
 .numtile.big { background: var(--purple); box-shadow: 0 5px 0 #5523b8; }
 .numtile.sel { background: var(--yellow); color: #5a2600; box-shadow: 0 5px 0 #c98a00; transform: translateY(-3px); }
@@ -280,7 +282,7 @@ button { font-family: inherit; }
 }
 .cell {
   border: 0; border-right: 1px solid #d6d0f0; border-bottom: 1px solid #d6d0f0; background: #fff; cursor: pointer;
-  font-family: var(--display); font-size: clamp(22px, 7vw, 34px); color: var(--near); padding: 0;
+  font-family: var(--display); font-size: clamp(22px, 7vw, 34px); color: #16a9e8; padding: 0;
 }
 .cell.given { color: var(--ink); }
 .cell.br { border-right: 3px solid var(--ink); }
@@ -344,8 +346,8 @@ html[data-theme="light"] .modebar button { color: var(--ink); }
 html[data-theme="light"] .modebar button.on { color: #5a2600; }
 html[data-theme="light"] .key { background: #fff; box-shadow: 0 4px 0 #d9a3c4; }
 html[data-theme="light"] .key.hit, html[data-theme="light"] .key.near, html[data-theme="light"] .key.miss { color: #fff; }
-html[data-theme="light"] .key.hit { background: var(--hit); box-shadow: 0 4px 0 #b35f00; }
-html[data-theme="light"] .key.near { background: var(--near); box-shadow: 0 4px 0 #0a6f9c; }
+html[data-theme="light"] .key.hit { background: var(--hit); box-shadow: 0 4px 0 var(--hit-shadow); }
+html[data-theme="light"] .key.near { background: var(--near); box-shadow: 0 4px 0 var(--near-shadow); }
 html[data-theme="light"] .key.miss { background: var(--miss); box-shadow: 0 4px 0 #36324a; }
 
 /* ---------- Compact top bar on phones (room for sound + theme buttons) ---------- */
