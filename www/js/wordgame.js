@@ -1,7 +1,7 @@
 // Shared engine for the Larp Net letter-guessing games (Five Alive, Lucky Seven, Cinco Loco).
 import {
   $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar,
-  dayNumber, dailyPick, infinitePick, fastTaps, dailyState, saveDailyState, recordDaily, store, registerSW,
+  dayNumber, dailyPick, infinitePick, fastTaps, sfx, confetti, shareCard, dailyState, saveDailyState, recordDaily, store, registerSW,
 } from './core.js';
 
 const KEYS_EN = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
@@ -127,13 +127,13 @@ export function startWordGame(cfg) {
 
   function press(key) {
     if (over || busy) return;
-    if (key === 'Backspace') { current = current.slice(0, -1); render(); return; }
+    if (key === 'Backspace') { if (current) sfx('del'); current = current.slice(0, -1); render(); return; }
     if (key === 'Enter') { submit(); return; }
-    if (current.length < len) { current += key; render(); }
+    if (current.length < len) { current += key; sfx('type', 1 + current.length * .04); render(); }
   }
 
   function shakeRow(msg) {
-    toast(msg);
+    toast(msg); sfx('bad');
     const row = board.children[guesses.length];
     row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
   }
@@ -152,11 +152,11 @@ export function startWordGame(cfg) {
     const row = board.children[guesses.length - 1];
     [...row.children].forEach((tile, i) => {
       const cls = tile.className; tile.className = 'tile filled';
-      setTimeout(() => { tile.className = cls + ' flip'; }, i * 180);
+      setTimeout(() => { tile.className = cls + ' flip'; sfx(cls.includes('hit') ? 'hit' : cls.includes('near') ? 'near' : 'miss', 1 + i * .05); }, i * 180);
     });
     setTimeout(() => {
       busy = false;
-      if (win) row.classList.add('win');
+      if (win) { row.classList.add('win'); sfx('win'); confetti(); } else if (over) sfx('lose');
       if (over) {
         if (mode === 'daily') recordDaily(id, win, win ? guesses.length : null);
         setTimeout(() => endScreen(win, true), win ? 900 : 400);
@@ -165,7 +165,7 @@ export function startWordGame(cfg) {
   }
 
   function shareText() {
-    const head = `${name} #${dayNumber()} ${guesses.at(-1) === answer ? guesses.length : 'X'}/${tries}`;
+    const head = `${name} ${mode === 'daily' ? '#' + dayNumber() : '♾️'} ${guesses.at(-1) === answer ? guesses.length : 'X'}/${tries}`;
     return head + '\n' + guesses.map(g => score(g, answer).map(s => EMOJI[s]).join('')).join('\n');
   }
 
@@ -174,8 +174,8 @@ export function startWordGame(cfg) {
     const top = el('div');
     top.append(el('div', { class: 'answer', html: `${win ? '🎉' : t.lose} <b>${answer}</b>` }));
     const btns = el('div', { class: 'btnrow' });
-    if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(shareText()) }, '📤 ' + t.share));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); store.remove('practice:' + id); setMode('practice'); } }, '♾️ ' + t.next));
+    top.append(shareCard(shareText()));
+    btns.append(el('button', { class: 'bigbtn green', onclick: () => { closeModal(); store.remove('practice:' + id); setMode('practice'); } }, '♾️ ' + t.next));
     top.append(btns);
     if (mode === 'daily') showStats({ node: top, current: win ? guesses.length : null });
     else openModal(win ? t.win[Math.min(guesses.length - 1, 6)] : '😵', top);

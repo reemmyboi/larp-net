@@ -1,5 +1,5 @@
 // Checkmate Daily: find the mating move (mate in 1 or mate in 2).
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW, fastTaps } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW, fastTaps, sfx, confetti, shareCard } from './core.js';
 import { Chess } from './vendor/chess.js';
 import { PUZZLES } from './data/chess-puzzles.js';
 
@@ -101,7 +101,7 @@ export function start() {
         const p = board[r][c];
         const cell = el('button', {
           class: 'sq ' + ((r + c) % 2 ? 'dark' : 'light') + (sq === from ? ' from' : '') + (targets.includes(sq) ? (p ? ' cap' : ' dot') : '')
-            + (lastMove && (lastMove.from === sq || lastMove.to === sq) ? ' last' : ''),
+            + (lastMove && (lastMove.from === sq || lastMove.to === sq) ? ' last' : '') + (lastMove && lastMove.to === sq ? ' land' : ''),
           'aria-label': sq + (p ? ` ${p.color === 'w' ? 'white' : 'black'} ${p.type}` : ''),
           'data-sq': sq,
         });
@@ -122,6 +122,7 @@ export function start() {
       if (options.length) return tryMove(options);
     }
     from = p && p.color === mySide() && from !== sq ? sq : null;
+    if (from) sfx('tap', .9);
     render();
   }
 
@@ -184,11 +185,11 @@ export function start() {
       const before = lastMove;
       game.move(shown.san); lastMove = shown; render();
       boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
-      toast(misses >= MAX_MISSES ? 'Out of tries!' : 'Not the winner. Try again!');
+      toast(misses >= MAX_MISSES ? 'Out of tries!' : 'Not the winner. Try again!'); sfx('bad');
       later(() => {
         busy = false;
         game.undo(); lastMove = before;
-        if (misses >= MAX_MISSES) { over = true; won = false; persist(); if (mode === 'daily') recordDaily(ID, false); end(true); }
+        if (misses >= MAX_MISSES) { over = true; won = false; persist(); sfx('lose'); if (mode === 'daily') recordDaily(ID, false); end(true); }
         persist(); render();
       }, 700);
       return;
@@ -196,12 +197,13 @@ export function start() {
     game.move(good.san); lastMove = good;
     if (game.isCheckmate()) {
       over = true; won = true; persist(); render();
+      sfx('win'); confetti();
       if (mode === 'daily') recordDaily(ID, true, misses);
       later(() => end(true), 600);
       return;
     }
     // Mate in 2: computer defends.
-    stage = 1; persist(); render();
+    stage = 1; persist(); render(); sfx('good');
     computerReply(600);
   }
 
@@ -210,7 +212,7 @@ export function start() {
     later(() => {
       const mv = game.move(bestDefence(game)); lastMove = mv;
       busy = false;
-      toast('Good move! Now mate in 1.');
+      toast('Good move! Now mate in 1.'); sfx('merge', .8);
       persist(); render();
     }, ms);
   }
@@ -218,17 +220,22 @@ export function start() {
   function giveUp() {
     if (over) return;
     if (busy || !confirm(mode === 'daily' ? 'Show the answer? This counts as a loss for today.' : 'Show the answer?')) return;
-    over = true; won = false; persist();
+    over = true; won = false; persist(); sfx('lose');
     if (mode === 'daily') recordDaily(ID, false);
     end(true);
   }
 
+  function shareText() {
+    // 🟥 = wrong try, 🟩 = checkmate, ⬜ = tries left over.
+    const cells = won ? '🟥'.repeat(misses) + '🟩' + '⬜'.repeat(MAX_MISSES - misses - 1) : '🟥'.repeat(Math.max(misses, 1)) + '⬜'.repeat(Math.max(0, MAX_MISSES - Math.max(misses, 1)));
+    return `Checkmate Daily ${mode === 'daily' ? '#' + dayNumber() : '♾️'} ♞ Mate in ${puzzle.n}\n${cells}${won ? ' ♛' : ''}`;
+  }
   function end(fresh) {
     if (fresh && won) toast('♛ Checkmate!');
     const top = el('div', { class: 'answer', html: won ? `🎉 Checkmate${misses ? ` after ${misses} wrong tr${misses === 1 ? 'y' : 'ies'}` : ' first try!'}` : `The winning move: <b>${puzzle.sol}</b>` });
     const btns = el('div', { class: 'btnrow' });
-    if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(`Checkmate Daily #${dayNumber()} ♞ ${won ? '❌'.repeat(misses) + '✅' : '❌❌❌'}`) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ Another'));
+    top.append(shareCard(shareText()));
+    btns.append(el('button', { class: 'bigbtn green', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ Another'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal(won ? 'Checkmate!' : 'Nice try!', top);
   }

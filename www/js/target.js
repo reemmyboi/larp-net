@@ -1,5 +1,5 @@
 // Target Smash: combine six numbers with + − × ÷ to hit the target.
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle, fastTaps } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle, fastTaps, sfx, confetti, shareCard } from './core.js';
 
 const ID = 'target';
 const OPS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => (b && a % b === 0 ? a / b : null) };
@@ -34,6 +34,7 @@ export function makePuzzle(seed) {
 }
 
 export function start() {
+  let lastNew = null;
   let mode = 'daily', puz, tiles, history, sel = null, op = null, over = false, won = false;
 
   const showHelp = () => openModal('How to play', `<div class="howto">
@@ -83,7 +84,7 @@ export function start() {
   function render() {
     targetEl.textContent = puz.target;
     tileWrap.replaceChildren(...tiles.map((t, i) => el('button', {
-      class: 'numtile' + (sel === i ? ' sel' : '') + (t.v === puz.target ? ' hit' : '') + (t.v >= 100 ? ' big' : ''),
+      class: 'numtile' + (sel === i ? ' sel' : '') + (t.v === puz.target ? ' hit' : '') + (t.v >= 100 ? ' big' : '') + (t.id === lastNew ? ' pop-in' : ''),
       onclick: () => pickTile(i),
     }, String(t.v))));
     for (const b of opWrap.children) b.classList.toggle('on', b.dataset.op === op);
@@ -92,34 +93,43 @@ export function start() {
 
   function pickTile(i) {
     if (over) return;
-    if (sel === null || op === null) { sel = sel === i ? null : i; op = null; render(); return; }
-    if (i === sel) { sel = null; op = null; render(); return; }
+    if (sel === null || op === null) { sel = sel === i ? null : i; op = null; sfx('tap'); render(); return; }
+    if (i === sel) { sel = null; op = null; sfx('del'); render(); return; }
     const a = tiles[sel].v, b = tiles[i].v;
     const v = OPS[op](a, b);
-    if (v == null) { toast('Only whole numbers!'); return; }
-    if (v <= 0) { toast('No zero or negatives!'); return; }
+    if (v == null) { toast('Only whole numbers!'); sfx('bad'); return; }
+    if (v <= 0) { toast('No zero or negatives!'); sfx('bad'); return; }
     history.push({ tiles: tiles.map(t => ({ ...t })), text: `${a} ${op} ${b} = ${v}` });
     const keep = tiles.filter((_, k) => k !== sel && k !== i);
     tiles = [...keep, { v, id: Date.now() }];
+    lastNew = tiles.at(-1).id;
     sel = tiles.length - 1; op = null;
     if (v === puz.target) { won = true; over = true; sel = null; }
     persist(); render();
+    sfx(won ? 'win' : 'merge');
     if (won) {
+      confetti();
       if (mode === 'daily') recordDaily(ID, true, Math.min(5, history.length));
       setTimeout(() => end(true), 500);
     }
   }
-  function pickOp(o) { if (over || sel === null) { if (!over) toast('Pick a number first'); return; } op = op === o ? null : o; render(); }
+  function pickOp(o) { if (over || sel === null) { if (!over) toast('Pick a number first'); return; } op = op === o ? null : o; sfx('tap', 1.2); render(); }
   function undo() {
     if (over || !history.length) return;
-    tiles = history.pop().tiles; sel = null; op = null; persist(); render();
+    tiles = history.pop().tiles; sel = null; op = null; sfx('del'); persist(); render();
   }
   function giveUp() {
     if (over) return;
     if (!confirm('Give up and see a solution?')) return;
-    over = true; won = false; persist();
+    over = true; won = false; persist(); sfx('lose');
     if (mode === 'daily') recordDaily(ID, false);
     end(true);
+  }
+  function shareText() {
+    const EMO = { '+': '➕', '−': '➖', '×': '✖️', '÷': '➗' };
+    const ops = history.map(h => EMO[h.text.split(' ')[1]] || '').join('');
+    const head = `Target Smash ${mode === 'daily' ? '#' + dayNumber() : '♾️'} 🎯 ${puz.target}`;
+    return won ? `${head}\n${ops} 💥 ${history.length} step${history.length > 1 ? 's' : ''}` : `${head}\n${ops || '🤔'} ❌`;
   }
   function end(fresh) {
     if (fresh && won) toast('🎯 Bullseye!');
@@ -127,8 +137,8 @@ export function start() {
     top.innerHTML = won ? `🎉 You hit <b>${puz.target}</b> in ${history.length} step${history.length > 1 ? 's' : ''}!`
       : `One way to make <b>${puz.target}</b>:<div class="steps">${puz.solution.map(s => `<div>${s}</div>`).join('')}</div>`;
     const btns = el('div', { class: 'btnrow' });
-    if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(`Target Smash #${dayNumber()} 🎯 ${won ? `${puz.target} in ${history.length} steps` : '❌'}`) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ New puzzle'));
+    top.append(shareCard(shareText()));
+    btns.append(el('button', { class: 'bigbtn green', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ New puzzle'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal(won ? 'Bullseye!' : 'Nice try!', top);
   }

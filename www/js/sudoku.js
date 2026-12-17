@@ -1,5 +1,5 @@
 // Sudo-Six: a daily 6×6 sudoku. Rows, columns and 2×3 boxes each hold 1–6 once.
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle, fastTaps } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle, fastTaps, sfx, confetti, shareCard } from './core.js';
 
 const ID = 'sudoku', N = 6, BR = 2, BC = 3;
 const box = i => Math.floor(Math.floor(i / N) / BR) * BR + Math.floor((i % N) / BC);
@@ -42,6 +42,7 @@ const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const bucket = s => (s < 60 ? '<1m' : s < 120 ? '<2m' : s < 180 ? '<3m' : s < 300 ? '<5m' : '5m+');
 
 export function start() {
+  let lastPut = null;
   let mode = 'daily', puz, grid, sel = null, over = false, secs = 0, timer;
 
   const showHelp = () => openModal('How to play', `<div class="howto">
@@ -100,9 +101,9 @@ export function start() {
       const same = sel !== null && v && grid[sel] === v;
       const related = sel !== null && peers[sel].includes(i);
       const c = el('button', {
-        class: 'cell' + (given ? ' given' : '') + (clash ? ' clash' : '') + (sel === i ? ' sel' : '') + (same ? ' same' : '') + (related ? ' rel' : '')
+        class: 'cell' + (given ? ' given' : '') + (clash ? ' clash' : '') + (sel === i ? ' sel' : '') + (same ? ' same' : '') + (related ? ' rel' : '') + (i === lastPut && v ? ' placed' : '')
           + (i % N === BC - 1 ? ' br' : '') + (Math.floor(i / N) % BR === BR - 1 && Math.floor(i / N) < N - 1 ? ' bb' : ''),
-        onclick: () => { sel = i; render(); },
+        onclick: () => { sel = i; lastPut = null; sfx('tap', .9); render(); },
         'aria-label': `Row ${Math.floor(i / N) + 1} column ${i % N + 1}${v ? ' value ' + v : ' empty'}`,
       }, v ? String(v) : '');
       return c;
@@ -111,21 +112,30 @@ export function start() {
 
   function put(v) {
     if (over || sel === null || puz.puzzle[sel] !== 0) return;
-    grid[sel] = v; persist(); render();
+    grid[sel] = v; lastPut = sel; persist(); render();
+    const clash = v && peers[sel].some(j => grid[j] === v);
+    sfx(v === 0 ? 'del' : clash ? 'bad' : 'type', 1 + v * .06);
     if (grid.every((x, i) => x === puz.solution[i])) {
       over = true; clearInterval(timer); persist();
       if (mode === 'daily') recordDaily(ID, true, bucket(secs));
-      gridEl.classList.add('solved');
+      gridEl.classList.add('solved'); sfx('win'); confetti();
       setTimeout(() => end(true), 600);
     }
   }
 
+  function shareText() {
+    // 6×6 picture of the grid: 🟦 = given clue, 🟩 = filled in by you. Plus a speed meter.
+    const rows = [];
+    for (let r = 0; r < N; r++) rows.push(puz.puzzle.slice(r * N, r * N + N).map(x => (x ? '🟦' : '🟩')).join(''));
+    const stars = secs < 60 ? 5 : secs < 120 ? 4 : secs < 180 ? 3 : secs < 300 ? 2 : 1;
+    return `Sudo-Six ${mode === 'daily' ? '#' + dayNumber() : '♾️'} ⏱️ ${fmt(secs)} ${'⭐'.repeat(stars)}\n` + rows.join('\n');
+  }
   function end(fresh) {
     if (fresh) toast('🎉 Solved!');
     const top = el('div', { class: 'answer', html: `Solved in <b>${fmt(secs)}</b>` });
     const btns = el('div', { class: 'btnrow' });
-    if (mode === 'daily') btns.append(el('button', { class: 'bigbtn', onclick: () => share(`Sudo-Six #${dayNumber()} 🔢 solved in ${fmt(secs)}`) }, '📤 Share'));
-    btns.append(el('button', { class: 'bigbtn alt', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ New grid'));
+    top.append(shareCard(shareText()));
+    btns.append(el('button', { class: 'bigbtn green', onclick: () => { closeModal(); setMode('practice'); } }, '♾️ New grid'));
     top.append(btns);
     if (mode === 'daily') showStats(top); else openModal('Solved!', top);
   }

@@ -183,6 +183,7 @@ export function topbar({ title, onHelp, onStats }) {
     el('a', { class: 'logo', href: '../index.html', 'aria-label': 'Larp Net home', html: 'LARP<span>NET</span>' }),
     el('div', { class: 'title' }, title),
     el('div', { class: 'iconbtns' },
+      ...settingsButtons(),
       onHelp ? el('button', { class: 'iconbtn', 'aria-label': 'How to play', onclick: onHelp }, '?') : null,
       onStats ? el('button', { class: 'iconbtn', 'aria-label': 'Stats', onclick: onStats }, '📊') : null));
   document.body.prepend(bar);
@@ -243,4 +244,103 @@ export function fastTaps(root) {
     // Only count it as a press if the finger lifted on the button (not a scroll/slide away).
     if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) btn.click();
   }, { passive: false });
+}
+
+// ---------- Theme (dark / light) ----------
+export function getTheme() { return store.get('theme', 'dark'); }
+export function setTheme(t) {
+  store.set('theme', t);
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#ff5fa2' : '#2a1470');
+}
+setTheme(getTheme());
+
+// ---------- Sound effects (made on the fly with Web Audio: no sound files to download) ----------
+let audioCtx = null;
+export const isMuted = () => store.get('muted', false);
+export function setMuted(m) { store.set('muted', m); }
+const SFX = {
+  tap:   [[660, 0, .04, 'square', .05]],
+  type:  [[520, 0, .05, 'triangle', .08]],
+  del:   [[330, 0, .05, 'triangle', .07]],
+  flip:  [[440, 0, .06, 'triangle', .06]],
+  hit:   [[880, 0, .08, 'triangle', .08]],
+  near:  [[660, 0, .08, 'triangle', .07]],
+  miss:  [[220, 0, .08, 'triangle', .06]],
+  good:  [[523, 0, .09, 'square', .06], [784, .08, .14, 'square', .06]],
+  bad:   [[180, 0, .12, 'sawtooth', .05], [140, .1, .16, 'sawtooth', .05]],
+  win:   [[523, 0, .1, 'square', .06], [659, .1, .1, 'square', .06], [784, .2, .1, 'square', .06], [1047, .3, .3, 'square', .07]],
+  lose:  [[392, 0, .15, 'triangle', .07], [330, .15, .15, 'triangle', .07], [262, .3, .35, 'triangle', .07]],
+  merge: [[392, 0, .06, 'square', .05], [587, .05, .1, 'square', .05]],
+};
+export function sfx(name, pitch = 1) {
+  if (isMuted() || !SFX[name]) return;
+  try {
+    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    for (const [freq, start, dur, type, vol] of SFX[name]) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq * pitch;
+      g.gain.setValueAtTime(0, now + start);
+      g.gain.linearRampToValueAtTime(vol, now + start + .01);
+      g.gain.exponentialRampToValueAtTime(.0001, now + start + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(now + start); o.stop(now + start + dur + .02);
+    }
+  } catch { /* audio not available */ }
+}
+
+// ---------- Confetti ----------
+export function confetti(count = 90) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#ffd23f', '#ff3c8e', '#16c7e8', '#8be000', '#ff8a00', '#8a4dff'];
+  const box = el('div', { class: 'confetti', 'aria-hidden': 'true' });
+  for (let i = 0; i < count; i++) {
+    const p = el('i');
+    const dx = (Math.random() - .5) * 120;
+    p.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};` +
+      `--dx:${dx}vw;--r:${Math.random() * 900 - 450}deg;animation-delay:${Math.random() * .3}s;` +
+      `animation-duration:${1.6 + Math.random() * 1.2}s;width:${6 + Math.random() * 8}px;height:${8 + Math.random() * 10}px;` +
+      (i % 3 === 0 ? 'border-radius:50%;' : '');
+    box.append(p);
+  }
+  document.body.append(box);
+  setTimeout(() => box.remove(), 3400);
+}
+
+/** Sound + theme buttons for the top bar. */
+export function settingsButtons() {
+  const snd = el('button', { class: 'iconbtn', 'aria-label': 'Sound on or off' });
+  const thm = el('button', { class: 'iconbtn', 'aria-label': 'Dark or light theme' });
+  const paint = () => {
+    snd.textContent = isMuted() ? '🔇' : '🔊';
+    thm.textContent = getTheme() === 'light' ? '🌙' : '☀️';
+  };
+  snd.onclick = () => { setMuted(!isMuted()); paint(); sfx('tap'); toast(isMuted() ? 'Sound off' : 'Sound on'); };
+  thm.onclick = () => { setTheme(getTheme() === 'light' ? 'dark' : 'light'); paint(); sfx('tap'); };
+  paint();
+  return [snd, thm];
+}
+
+/**
+ * Share card for the end screen: shows exactly what will be shared (an emoji grid)
+ * with a Share / Copy button. Works on phones (share sheet) and computers (clipboard).
+ */
+export function shareCard(text) {
+  const pre = el('pre', { class: 'share-preview' }, text);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text + '\n' + location.origin + location.pathname); toast('Copied! Paste it to your friends 📋'); sfx('good'); }
+    catch {
+      // Clipboard blocked: select the text so it can be copied by hand.
+      const r = document.createRange(); r.selectNodeContents(pre);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      toast('Press and hold to copy');
+    }
+  };
+  const btns = el('div', { class: 'btnrow' },
+    navigator.share && matchMedia('(pointer: coarse)').matches
+      ? el('button', { class: 'bigbtn', onclick: () => share(text) }, '📤 Share') : null,
+    el('button', { class: 'bigbtn' + (navigator.share && matchMedia('(pointer: coarse)').matches ? ' alt' : ''), onclick: copy }, '📋 Copy result'));
+  return el('div', { class: 'share-card' }, pre, btns);
 }

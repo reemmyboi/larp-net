@@ -1,6 +1,6 @@
 // Larp Net service worker: makes the site work offline after the first visit.
 // Strategy: serve from cache instantly, refresh the cache in the background.
-const CACHE = 'larpnet-v3';
+const CACHE = 'larpnet-v4';
 const CORE = [
   './', './index.html', './about.html', './manifest.webmanifest',
   './css/style.css', './js/core.js', './js/home.js', './js/games.js', './js/wordgame.js',
