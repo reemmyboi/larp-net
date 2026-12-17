@@ -1,5 +1,5 @@
 import { GAMES } from './games.js';
-import { el, liveStreak, dailyState, dayNumber, registerSW } from './core.js';
+import { el, liveStreak, dailyState, dayNumber, registerSW, settingsButtons } from './core.js';
 
 const SECTIONS = { words: '🔤 Word Games', brain: '🧠 Brain Teasers' };
 
@@ -33,4 +33,5 @@ const left = GAMES.filter(g => !dailyState(g.id)?.over).length;
 document.getElementById('banner').textContent = left
   ? `Daily #${dayNumber()} · ${left} puzzle${left > 1 ? 's' : ''} left today!`
   : `Daily #${dayNumber()} · All done! Come back tomorrow ⭐`;
+document.querySelector('.topbar .iconbtns').prepend(...settingsButtons());
 registerSW('');

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("larpnet:theme"))||"dark"}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>About · Larp Net</title>
   <meta name="theme-color" content="#2a1470">
@@ -24,7 +25,8 @@
     </div>
   </main>
   <script type="module">
-    import { toast, registerSW } from './js/core.js';
+    import { toast, registerSW, settingsButtons } from './js/core.js';
+    document.querySelector('.topbar .iconbtns').prepend(...settingsButtons());
     document.getElementById('reset').onclick = () => {
       if (!confirm('Erase all Larp Net streaks and stats on this device?')) return;
       Object.keys(localStorage).filter(k => k.startsWith('larpnet:')).forEach(k => localStorage.removeItem(k));

@@ -320,3 +320,76 @@ html, body { touch-action: manipulation; }
 .game .modal, .game .modal * { -webkit-user-select: text; user-select: text; }
 .key { padding: 0; }
 .key.wide { font-size: clamp(9px, 2.9vw, 13px); }
+
+/* ---------- Light theme (☀️ toggle). Dark is the default arcade look. ---------- */
+html[data-theme="light"] { background: #ffd1e6; }
+html[data-theme="light"] body {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 22px, transparent 22px 44px),
+    radial-gradient(circle at 15% 0%, rgba(255,210,63,.9), transparent 45%),
+    radial-gradient(circle at 100% 40%, rgba(22,199,232,.55), transparent 45%),
+    linear-gradient(160deg, #fff1a8, #ff9fcf 55%, #8fe3ff);
+}
+html[data-theme="light"] .topbar { background: linear-gradient(#ffffff, #fff4fa); border-bottom-color: var(--pink); }
+html[data-theme="light"] .topbar .title { color: var(--ink); text-shadow: none; }
+html[data-theme="light"] .hero, html[data-theme="light"] .hero p,
+html[data-theme="light"] .section-title, html[data-theme="light"] .subtle, html[data-theme="light"] .chess-info,
+html[data-theme="light"] .clock, html[data-theme="light"] .lives, html[data-theme="light"] .footer {
+  color: var(--ink); text-shadow: 0 2px 0 rgba(255,255,255,.6);
+}
+html[data-theme="light"] .section-title::after { background: rgba(29,20,66,.25); }
+html[data-theme="light"] .footer a { color: #b0005a; }
+html[data-theme="light"] .modebar { background: rgba(255,255,255,.55); }
+html[data-theme="light"] .modebar button { color: var(--ink); }
+html[data-theme="light"] .modebar button.on { color: #5a2600; }
+html[data-theme="light"] .key { background: #fff; box-shadow: 0 4px 0 #d9a3c4; }
+html[data-theme="light"] .key.hit, html[data-theme="light"] .key.near, html[data-theme="light"] .key.miss { color: #fff; }
+html[data-theme="light"] .key.hit { background: var(--hit); box-shadow: 0 4px 0 #b35f00; }
+html[data-theme="light"] .key.near { background: var(--near); box-shadow: 0 4px 0 #0a6f9c; }
+html[data-theme="light"] .key.miss { background: var(--miss); box-shadow: 0 4px 0 #36324a; }
+
+/* ---------- Compact top bar on phones (room for sound + theme buttons) ---------- */
+@media (max-width: 460px) {
+  .topbar { padding: 8px 8px; gap: 6px; }
+  .topbar .logo { font-size: 20px; }
+  .topbar .title { font-size: 15px; }
+  .iconbtns { gap: 4px; }
+  .iconbtn { width: 34px; height: 34px; line-height: 34px; font-size: 16px; border-radius: 10px; }
+}
+
+/* ---------- Share card ---------- */
+.share-card { margin: 14px 0 6px; padding: 12px; border-radius: 14px; background: #f3f0ff; border: 3px dashed #c9c2ec; }
+.share-preview {
+  margin: 0; font-family: var(--body); font-weight: 900; font-size: 18px; line-height: 1.25; text-align: center;
+  white-space: pre-wrap; color: var(--ink); user-select: text; -webkit-user-select: text;
+}
+.share-card .btnrow { margin-top: 8px; }
+
+/* ---------- Win confetti ---------- */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 120; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), 110vh) rotate(var(--r)); opacity: .9; }
+}
+
+/* ---------- Extra juice ---------- */
+.pop-in { animation: popin .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes popin { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+.cell.placed { animation: popin .25s cubic-bezier(.3,1.6,.5,1); }
+.sq.land img { animation: popin .25s cubic-bezier(.3,1.6,.5,1); }
+.word.on { animation: pop .12s; }
+.sudoku.solved .cell { animation: wave .6s ease both; }
+.sudoku.solved .cell:nth-child(6n+2) { animation-delay: .05s; } .sudoku.solved .cell:nth-child(6n+3) { animation-delay: .1s; }
+.sudoku.solved .cell:nth-child(6n+4) { animation-delay: .15s; } .sudoku.solved .cell:nth-child(6n+5) { animation-delay: .2s; }
+.sudoku.solved .cell:nth-child(6n) { animation-delay: .25s; }
+@keyframes wave { 40% { transform: translateY(-6px); background: #c7ff8a; } }
+.grid .card { animation: cardin .45s cubic-bezier(.3,1.4,.5,1) both; }
+.grid .card:nth-child(2) { animation-delay: .06s; } .grid .card:nth-child(3) { animation-delay: .12s; } .grid .card:nth-child(4) { animation-delay: .18s; }
+@keyframes cardin { from { opacity: 0; transform: translateY(24px) scale(.95); } }
+.hero h1 { animation: wobble 4s ease-in-out infinite; }
+@keyframes wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(-1deg) scale(1.03); } }
+.daily-banner { animation: pulse 2.2s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: rotate(1deg) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+html[data-theme="light"] .topbar .logo span { color: var(--pink); text-shadow: 0 3px 0 #a3004a, 0 6px 0 rgba(0,0,0,.2); }
