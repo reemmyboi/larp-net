@@ -313,3 +313,10 @@ button { font-family: inherit; }
 .sq img { -webkit-user-drag: none; }
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
 button, .key, .word, .cell, .numtile, .opbtn { touch-action: manipulation; }
+
+/* Phones: never zoom on double-tap (rapid taps on keys, ⌫, tiles). Pinch-to-zoom still works. */
+html, body { touch-action: manipulation; }
+.game, .game * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.game .modal, .game .modal * { -webkit-user-select: text; user-select: text; }
+.key { padding: 0; }
+.key.wide { font-size: clamp(9px, 2.9vw, 13px); }

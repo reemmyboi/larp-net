@@ -1,5 +1,5 @@
 // Quad Squad: sort 16 words into 4 secret groups of 4.
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailySeed, rng, shuffle, dailyState, saveDailyState, recordDaily, store, registerSW } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailyPick, infinitePick, dailySeed, rng, shuffle, dailyState, saveDailyState, recordDaily, store, registerSW, fastTaps } from './core.js';
 import { PUZZLES } from './data/groups.js';
 
 const ID = 'groups';
@@ -38,6 +38,7 @@ export function start() {
     el('button', { class: 'bigbtn alt', onclick: () => { picked = []; render(); } }, 'Clear'),
     el('button', { class: 'bigbtn green', onclick: submit }, 'Submit'));
   main.append(modeWrap, el('p', { class: 'subtle' }, 'Make four groups of four!'), solvedEl, gridEl, lives, ctrl);
+  fastTaps(main);
 
   function setMode(m) {
     mode = m;

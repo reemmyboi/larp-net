@@ -1,5 +1,5 @@
 // Target Smash: combine six numbers with + − × ÷ to hit the target.
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle, fastTaps } from './core.js';
 
 const ID = 'target';
 const OPS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => (b && a % b === 0 ? a / b : null) };
@@ -60,6 +60,7 @@ export function start() {
     el('button', { class: 'bigbtn alt', onclick: undo }, '↩ Undo'),
     el('button', { class: 'bigbtn', onclick: giveUp }, '🏳 Give up'));
   main.append(modeWrap, el('div', { class: 'panel center' }, el('div', { class: 'label' }, 'TARGET'), targetEl, tileWrap, opWrap, logEl), ctrl);
+  fastTaps(main);
   for (const o of Object.keys(OPS)) opWrap.append(el('button', { class: 'opbtn', 'data-op': o, onclick: () => pickOp(o) }, o));
 
   function setMode(m) {

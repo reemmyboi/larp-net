@@ -1,5 +1,5 @@
 // Sudo-Six: a daily 6×6 sudoku. Rows, columns and 2×3 boxes each hold 1–6 once.
-import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle } from './core.js';
+import { $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar, dayNumber, dailySeed, rng, dailyState, saveDailyState, recordDaily, store, registerSW, shuffle, fastTaps } from './core.js';
 
 const ID = 'sudoku', N = 6, BR = 2, BC = 3;
 const box = i => Math.floor(Math.floor(i / N) / BR) * BR + Math.floor((i % N) / BC);
@@ -63,6 +63,7 @@ export function start() {
   const gridEl = el('div', { class: 'sudoku' });
   const pad = el('div', { class: 'numpad' });
   main.append(modeWrap, clock, gridEl, pad);
+  fastTaps(main);
   for (let v = 1; v <= N; v++) pad.append(el('button', { class: 'key', onclick: () => put(v) }, String(v)));
   pad.append(el('button', { class: 'key', 'aria-label': 'Erase', onclick: () => put(0) }, '⌫'));
   document.addEventListener('keydown', e => {

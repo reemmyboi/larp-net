@@ -1,7 +1,7 @@
 // Shared engine for the Larp Net letter-guessing games (Five Alive, Lucky Seven, Cinco Loco).
 import {
   $, el, toast, openModal, closeModal, countdownEl, share, statsView, topbar, modeBar,
-  dayNumber, dailyPick, infinitePick, dailyState, saveDailyState, recordDaily, store, registerSW,
+  dayNumber, dailyPick, infinitePick, fastTaps, dailyState, saveDailyState, recordDaily, store, registerSW,
 } from './core.js';
 
 const KEYS_EN = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
@@ -58,9 +58,11 @@ export function startWordGame(cfg) {
   const main = $('#game');
   const modeWrap = el('div');
   const note = el('p', { class: 'subtle' });
-  const board = el('div', { class: 'board', style: `--ts: min(${len >= 7 ? 48 : 60}px, calc((100vw - 40px) / ${len} - 6px))` });
+  const board = el('div', { class: 'board', style: `--ts: min(${len >= 7 ? 48 : 60}px, calc((100vw - 40px) / ${len} - 6px), calc((100vh - 370px) / ${tries} - 6px)); --ts: min(${len >= 7 ? 48 : 60}px, calc((100vw - 40px) / ${len} - 6px), calc((100dvh - 370px) / ${tries} - 6px))` });
+  // Tiles also shrink with screen height so the whole board and keyboard fit on a phone without scrolling.
   const kb = el('div', { class: 'keyboard' });
   main.append(modeWrap, note, board, kb);
+  fastTaps(main);
 
   // Keyboard
   for (const row of (lang === 'es' ? KEYS_ES : KEYS_EN)) {

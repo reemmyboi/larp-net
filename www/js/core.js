@@ -227,3 +227,20 @@ export function infinitePick(gameId, list, avoid = null) {
   store.set(key, pool);
   return list[idx];
 }
+
+/**
+ * Make on-screen buttons inside `root` respond instantly to taps and never trigger
+ * iOS double-tap zoom (e.g. hammering the ⌫ key). Mouse and keyboard still use normal clicks.
+ */
+export function fastTaps(root) {
+  root.addEventListener('touchend', e => {
+    if (e.touches.length || e.changedTouches.length !== 1) return; // leave pinch gestures alone
+    const btn = e.target.closest('button');
+    if (!btn || !root.contains(btn)) return;
+    const t = e.changedTouches[0];
+    const r = btn.getBoundingClientRect();
+    e.preventDefault(); // stops the zoom and the delayed synthetic click
+    // Only count it as a press if the finger lifted on the button (not a scroll/slide away).
+    if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) btn.click();
+  }, { passive: false });
+}
